@@ -3,41 +3,38 @@ const fs = require('fs');
 
 const server = http.createServer((req, res) => {
 
-    // GET all contacts
-if (req.method === 'GET' && req.url.startsWith('/contacts')) {
 
-    const urlParts = req.url.split('?');
-    const query = new URLSearchParams(urlParts[1]);
-    const id = query.get('id');
+    if (req.method === 'GET' && req.url.startsWith('/contacts')) {
 
-    fs.readFile('contacts.json', (err, data) => {
-        if (err) {
-            res.writeHead(500);
-            return res.end("Error reading file");
-        }
+        const urlParts = req.url.split('?');
+        const query = new URLSearchParams(urlParts[1]);
+        const id = query.get('id');
 
-        const contacts = JSON.parse(data);
+        fs.readFile('contacts.json', (err, data) => {
+            if (err) {
+                res.writeHead(500);
+                return res.end("Error reading file");
+            }
 
-        // If ID is provided → return one contact
-        if (id) {
-            const contact = contacts.find(c => c.id == id);
+            const contacts = JSON.parse(data);
 
-            if (!contact) {
-                res.writeHead(404);
-                return res.end("Contact not found");
+            if (id) {
+                const contact = contacts.find(c => c.id == id);
+
+                if (!contact) {
+                    res.writeHead(404);
+                    return res.end("Contact not found");
+                }
+
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify(contact));
             }
 
             res.writeHead(200, { 'Content-Type': 'application/json' });
-            return res.end(JSON.stringify(contact));
-        }
+            res.end(JSON.stringify(contacts));
+        });
+    }
 
-        // If no ID → return all contacts
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(contacts));
-    });
-}
-
-    // POST create contact
     else if (req.method === 'POST' && req.url === '/contacts') {
 
         let body = '';
@@ -74,12 +71,94 @@ if (req.method === 'GET' && req.url.startsWith('/contacts')) {
                     res.end(JSON.stringify(newContact));
                 });
             });
-
         });
-
     }
 
-    // fallback
+    // =========================
+    // PUT update contact
+    // =========================
+    else if (req.method === 'PUT' && req.url.startsWith('/contacts')) {
+
+        const urlParts = req.url.split('?');
+        const query = new URLSearchParams(urlParts[1]);
+        const id = query.get('id');
+
+        let body = '';
+
+        req.on('data', chunk => {
+            body += chunk.toString();
+        });
+
+        req.on('end', () => {
+
+            const updatedData = JSON.parse(body);
+
+            fs.readFile('contacts.json', (err, data) => {
+                if (err) {
+                    res.writeHead(500);
+                    return res.end("Error reading file");
+                }
+
+                let contacts = JSON.parse(data);
+
+                const index = contacts.findIndex(c => c.id == id);
+
+                if (index === -1) {
+                    res.writeHead(404);
+                    return res.end("Contact not found");
+                }
+
+                contacts[index] = {
+                    ...contacts[index],
+                    ...updatedData
+                };
+
+                fs.writeFile('contacts.json', JSON.stringify(contacts, null, 2), err => {
+                    if (err) {
+                        res.writeHead(500);
+                        return res.end("Error writing file");
+                    }
+
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify(contacts[index]));
+                });
+            });
+        });
+    }
+
+    else if (req.method === 'DELETE' && req.url.startsWith('/contacts')) {const urlParts = req.url.split('?');
+        const query = new URLSearchParams(urlParts[1]);
+        const id = query.get('id');
+
+        fs.readFile('contacts.json', (err, data) => {
+            if (err) {
+                res.writeHead(500);
+                return res.end("Error reading file");
+            }
+
+            let contacts = JSON.parse(data);
+
+            const index = contacts.findIndex(c => c.id == id);
+
+            if (index === -1) {
+                res.writeHead(404);
+                return res.end("Contact not found");
+            }
+
+            const deleted = contacts.splice(index, 1);
+
+            fs.writeFile('contacts.json', JSON.stringify(contacts, null, 2), err => {
+                if (err) {
+                    res.writeHead(500);
+                    return res.end("Error writing file");
+                }
+
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify(deleted[0]));
+            });
+        });
+    }
+
     else {
         res.writeHead(404);
         res.end("Route not found");
