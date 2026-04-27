@@ -3,7 +3,6 @@ const fs = require('fs');
 
 const server = http.createServer((req, res) => {
 
-
     if (req.method === 'GET' && req.url.startsWith('/contacts')) {
 
         const urlParts = req.url.split('?');
@@ -22,8 +21,10 @@ const server = http.createServer((req, res) => {
                 const contact = contacts.find(c => c.id == id);
 
                 if (!contact) {
-                    res.writeHead(404);
-                    return res.end("Contact not found");
+                    res.writeHead(404, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({
+                        error: "Contact not found"
+                    }));
                 }
 
                 res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -34,7 +35,6 @@ const server = http.createServer((req, res) => {
             res.end(JSON.stringify(contacts));
         });
     }
-
     else if (req.method === 'POST' && req.url === '/contacts') {
 
         let body = '';
@@ -73,10 +73,6 @@ const server = http.createServer((req, res) => {
             });
         });
     }
-
-    // =========================
-    // PUT update contact
-    // =========================
     else if (req.method === 'PUT' && req.url.startsWith('/contacts')) {
 
         const urlParts = req.url.split('?');
@@ -104,8 +100,10 @@ const server = http.createServer((req, res) => {
                 const index = contacts.findIndex(c => c.id == id);
 
                 if (index === -1) {
-                    res.writeHead(404);
-                    return res.end("Contact not found");
+                    res.writeHead(404, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({
+                        error: "Contact not found"
+                    }));
                 }
 
                 contacts[index] = {
@@ -125,8 +123,9 @@ const server = http.createServer((req, res) => {
             });
         });
     }
+    else if (req.method === 'DELETE' && req.url.startsWith('/contacts')) {
 
-    else if (req.method === 'DELETE' && req.url.startsWith('/contacts')) {const urlParts = req.url.split('?');
+        const urlParts = req.url.split('?');
         const query = new URLSearchParams(urlParts[1]);
         const id = query.get('id');
 
@@ -141,8 +140,10 @@ const server = http.createServer((req, res) => {
             const index = contacts.findIndex(c => c.id == id);
 
             if (index === -1) {
-                res.writeHead(404);
-                return res.end("Contact not found");
+                res.writeHead(404, { "Content-Type": "application/json" });
+                return res.end(JSON.stringify({
+                    error: "Contact not found"
+                }));
             }
 
             const deleted = contacts.splice(index, 1);
@@ -158,7 +159,6 @@ const server = http.createServer((req, res) => {
             });
         });
     }
-
     else {
         res.writeHead(404);
         res.end("Route not found");
@@ -167,5 +167,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(3000, () => {
-    console.log("Server running on port 3000");
+    console.log("Contacts API running on port 3000");
 });
